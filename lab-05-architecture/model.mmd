@@ -1,0 +1,294 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'fontFamily': 'Inter, Segoe UI, Arial, sans-serif',
+    'fontSize': '14px',
+    'primaryColor': '#eef4ff',
+    'primaryBorderColor': '#3b6ea5',
+    'primaryTextColor': '#1a202c',
+    'lineColor': '#475569',
+    'tertiaryColor': '#f8fafc'
+  },
+  'flowchart': {
+    'curve': 'basis',
+    'nodeSpacing': 22,
+    'rankSpacing': 42,
+    'padding': 14
+  }
+}}%%
+flowchart TB
+    %% ==================== ACTORS & EXTERNAL SYSTEMS ====================
+    Actors(["«actors»<br/>User · Player · Captain · Organizer · Admin"])
+
+    subgraph Ext_PG["«external» Payment Gateway (Stripe / LiqPay)"]
+        direction LR
+        PG_Checkout["«component»<br/>Hosted Checkout Page"]
+        PG_Core["«component»<br/>Payment Processor Core"]
+    end
+
+    %% External Provided Interface (outside System Boundary)
+    I_PaymentsAPI(["◯ Payments API<br/>POST /v1/checkout/sessions"])
+
+    %% ==================== SYSTEM BOUNDARY ====================
+    subgraph System["«system boundary» Billiard CRM"]
+        direction TB
+
+        Frontend["«component»<br/>Frontend (WebUI SPA)"]
+
+        %% Boundary Interfaces (Lollipops) — provided by Billiard CRM
+        I_REST(["◯ REST /api"])
+        I_WS(["◯ WS /events"])
+        I_Webhook(["◯ Webhook<br/>POST /api/webhooks/payment"])
+
+        %% ==================== BACKEND COMPONENT ====================
+        subgraph Backend["«component» Billiard CRM Backend"]
+            direction TB
+
+            %% Top Boundary Ports
+            P_HTTP_IN["«port in»<br/>HTTP in"]
+            P_WS_OUT["«port out»<br/>WS out"]
+            P_WH_IN["«port in»<br/>webhook in"]
+            P_PSP_OUT["«port out»<br/>PSP out"]
+
+            APIGW["«component»<br/>API Gateway<br/>(Router + AuthMiddleware)"]
+
+            %% HTTP Module Contract Lollipops (between API Gateway and Controllers)
+            I_AuthAPI(["◯ auth API"])
+            I_PlayersAPI(["◯ players API"])
+            I_ClubsAPI(["◯ clubs API"])
+            I_TeamsAPI(["◯ teams API"])
+            I_TournAPI(["◯ tournaments API"])
+            I_RegAPI(["◯ registrations API"])
+            I_MatchAPI(["◯ matches API"])
+
+            %% -------- 8 VERTICAL FEATURE MODULES (Top-to-Bottom: Controller -> Service -> Repository) --------
+            subgraph M_Identity["«module» Identity & Players"]
+                direction TB
+                AuthCtrl["AuthController"]
+                PlayerCtrl["PlayerController"]
+                AuthSvc["AuthService"]
+                PlayerSvc["PlayerService"]
+                UserRepo["UserRepository"]
+                PlayerRepo["PlayerRepository"]
+
+                AuthCtrl -.-> AuthSvc
+                PlayerCtrl -.-> PlayerSvc
+                AuthSvc -.-> UserRepo
+                PlayerSvc -.-> PlayerRepo
+            end
+
+            subgraph M_Clubs["«module» Clubs & Tables"]
+                direction TB
+                ClubCtrl["ClubTableController"]
+                ClubSvc["ClubTableService"]
+                ClubRepo["ClubRepository"]
+
+                ClubCtrl -.-> ClubSvc
+                ClubSvc -.-> ClubRepo
+            end
+
+            subgraph M_Teams["«module» Teams"]
+                direction TB
+                TeamCtrl["TeamController"]
+                TeamSvc["TeamService"]
+                TeamRepo["TeamRepository"]
+
+                TeamCtrl -.-> TeamSvc
+                TeamSvc -.-> TeamRepo
+            end
+
+            subgraph M_Tournaments["«module» Tournaments"]
+                direction TB
+                TournCtrl["TournamentController"]
+                TournSvc["TournamentService"]
+                TournRepo["TournamentRepository"]
+
+                TournCtrl -.-> TournSvc
+                TournSvc -.-> TournRepo
+            end
+
+            subgraph M_Registrations["«module» Registrations"]
+                direction TB
+                RegCtrl["RegistrationController"]
+                RegSvc["RegistrationService"]
+                RegRepo["RegistrationRepository"]
+
+                RegCtrl -.-> RegSvc
+                RegSvc -.-> RegRepo
+            end
+
+            subgraph M_Matches["«module» Matches"]
+                direction TB
+                MatchCtrl["MatchController"]
+                MatchSvc["MatchService"]
+                MatchRepo["MatchRepository"]
+
+                MatchCtrl -.-> MatchSvc
+                MatchSvc -.-> MatchRepo
+            end
+
+            subgraph M_Payments["«module» Payments"]
+                direction TB
+                PayWhCtrl["PaymentWebhookController"]
+                PaySvc["PaymentService"]
+                PayNoRepo["«no repository»"]
+
+                PayWhCtrl -.-> PaySvc
+                PaySvc ~~~ PayNoRepo
+            end
+
+            subgraph M_Notifications["«module» Notifications"]
+                direction TB
+                NotifNoCtrl["«no controller»"]
+                NotifSvc["NotificationService"]
+                NotifNoRepo["«no repository»"]
+
+                NotifNoCtrl ~~~ NotifSvc
+                NotifSvc ~~~ NotifNoRepo
+            end
+
+            %% Inter-Module Service Contract Lollipops
+            I_Auth(["◯ IAuth"])
+            I_Players(["◯ IPlayers"])
+            I_Tables(["◯ ITables"])
+            I_Teams(["◯ ITeams"])
+            I_Tourn(["◯ ITournaments"])
+            I_Reg(["◯ IRegistrations"])
+            I_Pay(["◯ IPayments"])
+            I_Notif(["◯ INotifications"])
+
+            %% Bottom Boundary Ports: Per-module SQL out
+            P_SQL_ID["«port out»<br/>SQL out (identity)"]
+            P_SQL_CL["«port out»<br/>SQL out (clubs)"]
+            P_SQL_TM["«port out»<br/>SQL out (teams)"]
+            P_SQL_TR["«port out»<br/>SQL out (tournaments)"]
+            P_SQL_RG["«port out»<br/>SQL out (registrations)"]
+            P_SQL_MT["«port out»<br/>SQL out (matches)"]
+        end
+
+        %% SQL Interface Lollipops (between SQL out ports and DB schemas)
+        I_SQL_ID(["◯ SQL"])
+        I_SQL_CL(["◯ SQL"])
+        I_SQL_TM(["◯ SQL"])
+        I_SQL_TR(["◯ SQL"])
+        I_SQL_RG(["◯ SQL"])
+        I_SQL_MT(["◯ SQL"])
+
+        %% ==================== DATABASE ====================
+        subgraph DB["«database» Billiard DB (PostgreSQL)"]
+            direction LR
+            DB_ID[("schema: identity<br/>users, player")]
+            DB_CL[("schema: clubs<br/>club, billiard_table")]
+            DB_TM[("schema: teams<br/>team, team_member")]
+            DB_TR[("schema: tournaments<br/>tournament")]
+            DB_RG[("schema: registrations<br/>tournament_registration")]
+            DB_MT[("schema: matches<br/>match, match_participant")]
+        end
+    end
+
+    %% ==================== CONNECTIONS ====================
+
+    %% 1. Actors -> Frontend & Payment Gateway Hosted Checkout
+    Actors --> Frontend
+    Actors -->|"Player redirect (payment)"| PG_Checkout
+
+    %% 2. Frontend <-> Backend Ports (lollipop + socket)
+    Frontend -.->|"«required»"| I_REST
+    I_REST --- P_HTTP_IN
+    P_HTTP_IN -->|"delegation"| APIGW
+
+    Frontend -.->|"«required» subscribe"| I_WS
+    I_WS --- P_WS_OUT
+    NotifSvc -->|"delegation<br/>REGISTRATION_CONFIRMED / SESSION_EXPIRED"| P_WS_OUT
+
+    %% 3. Payment Gateway <-> Backend Ports (lollipop + socket)
+    PG_Core -.->|"«required»<br/>charge.successful / failed"| I_Webhook
+    I_Webhook --- P_WH_IN
+    P_WH_IN -->|"delegation (HMAC)"| PayWhCtrl
+
+    PG_Core --- I_PaymentsAPI
+    P_PSP_OUT -.->|"«required»"| I_PaymentsAPI
+    PaySvc -->|"delegation"| P_PSP_OUT
+
+    %% 4. API Gateway -> Auth & Module HTTP Contracts
+    APIGW -.->|"«required» JWT & role"| I_Auth
+    APIGW -.-> I_AuthAPI --- AuthCtrl
+    APIGW -.-> I_PlayersAPI --- PlayerCtrl
+    APIGW -.-> I_ClubsAPI --- ClubCtrl
+    APIGW -.-> I_TeamsAPI --- TeamCtrl
+    APIGW -.-> I_TournAPI --- TournCtrl
+    APIGW -.-> I_RegAPI --- RegCtrl
+    APIGW -.-> I_MatchAPI --- MatchCtrl
+
+    %% 5. Provided Inter-Module Contracts (lollipop)
+    AuthSvc --- I_Auth
+    PlayerSvc --- I_Players
+    ClubSvc --- I_Tables
+    TeamSvc --- I_Teams
+    TournSvc --- I_Tourn
+    RegSvc --- I_Reg
+    PaySvc --- I_Pay
+    NotifSvc --- I_Notif
+
+    %% 6. Required Inter-Module Contracts (socket)
+    TeamSvc -.-> I_Players
+    TournSvc -.-> I_Tables
+    RegSvc -.-> I_Tourn
+    RegSvc -.-> I_Players
+    RegSvc -.-> I_Teams
+    RegSvc -.-> I_Pay
+    RegSvc -.-> I_Notif
+    MatchSvc -.-> I_Tourn
+    MatchSvc -.-> I_Tables
+    MatchSvc -.-> I_Reg
+    PaySvc -.-> I_Reg
+
+    %% 7. Module Repositories -> Own SQL out Ports -> Own DB Schemas
+    UserRepo --> P_SQL_ID
+    PlayerRepo --> P_SQL_ID
+    P_SQL_ID -.-> I_SQL_ID --- DB_ID
+
+    ClubRepo --> P_SQL_CL
+    P_SQL_CL -.-> I_SQL_CL --- DB_CL
+
+    TeamRepo --> P_SQL_TM
+    P_SQL_TM -.-> I_SQL_TM --- DB_TM
+
+    TournRepo --> P_SQL_TR
+    P_SQL_TR -.-> I_SQL_TR --- DB_TR
+
+    RegRepo --> P_SQL_RG
+    P_SQL_RG -.-> I_SQL_RG --- DB_RG
+
+    MatchRepo --> P_SQL_MT
+    P_SQL_MT -.-> I_SQL_MT --- DB_MT
+
+    %% ==================== STYLING ====================
+    classDef actor fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12,font-weight:bold
+    classDef external fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
+    classDef comp fill:#ffffff,stroke:#2563eb,stroke-width:1.5px,color:#1e293b
+    classDef port fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#1e3a8a,font-weight:bold
+    classDef iface fill:#f0fdf4,stroke:#16a34a,stroke-width:2px,color:#14532d,font-weight:bold
+    classDef db fill:#f3e8ff,stroke:#7e22ce,stroke-width:1.5px,color:#3b0764
+    classDef placeholder fill:none,stroke:#cbd5e1,stroke-dasharray:4 4,color:#94a3b8
+
+    class Actors actor
+    class PG_Checkout,PG_Core external
+    class Frontend,APIGW,AuthCtrl,PlayerCtrl,AuthSvc,PlayerSvc,UserRepo,PlayerRepo,ClubCtrl,ClubSvc,ClubRepo,TeamCtrl,TeamSvc,TeamRepo,TournCtrl,TournSvc,TournRepo,RegCtrl,RegSvc,RegRepo,MatchCtrl,MatchSvc,MatchRepo,PayWhCtrl,PaySvc,NotifSvc comp
+    class P_HTTP_IN,P_WS_OUT,P_WH_IN,P_PSP_OUT,P_SQL_ID,P_SQL_CL,P_SQL_TM,P_SQL_TR,P_SQL_RG,P_SQL_MT port
+    class I_REST,I_WS,I_Webhook,I_PaymentsAPI,I_AuthAPI,I_PlayersAPI,I_ClubsAPI,I_TeamsAPI,I_TournAPI,I_RegAPI,I_MatchAPI,I_Auth,I_Players,I_Tables,I_Teams,I_Tourn,I_Reg,I_Pay,I_Notif,I_SQL_ID,I_SQL_CL,I_SQL_TM,I_SQL_TR,I_SQL_RG,I_SQL_MT iface
+    class DB_ID,DB_CL,DB_TM,DB_TR,DB_RG,DB_MT db
+    class PayNoRepo,NotifNoCtrl,NotifNoRepo placeholder
+
+    style System fill:#f8fafc,stroke:#0f172a,stroke-width:2.5px
+    style Backend fill:#f1f5f9,stroke:#334155,stroke-width:2px
+    style DB fill:#faf5ff,stroke:#7e22ce,stroke-width:2px
+    style Ext_PG fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4
+    style M_Identity fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Clubs fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Teams fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Tournaments fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Registrations fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Matches fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Payments fill:#ffffff,stroke:#64748b,stroke-width:1.5px
+    style M_Notifications fill:#ffffff,stroke:#64748b,stroke-width:1.5px
