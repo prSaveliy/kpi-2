@@ -110,10 +110,12 @@ flowchart TB
             subgraph M_Registrations["«module» Registrations"]
                 direction TB
                 RegCtrl["RegistrationController"]
+                RegExpiryJob["RegistrationExpiryJob (cron)"]
                 RegSvc["RegistrationService"]
                 RegRepo["RegistrationRepository"]
 
                 RegCtrl -.-> RegSvc
+                RegExpiryJob -.-> RegSvc
                 RegSvc -.-> RegRepo
             end
 
@@ -154,6 +156,7 @@ flowchart TB
             I_Teams(["◯ ITeams"])
             I_Tourn(["◯ ITournaments"])
             I_Reg(["◯ IRegistrations"])
+            I_PayCb(["◯ IPaymentCallback"])
             I_Pay(["◯ IPayments"])
             I_Notif(["◯ INotifications"])
 
@@ -227,6 +230,7 @@ flowchart TB
     TeamSvc --- I_Teams
     TournSvc --- I_Tourn
     RegSvc --- I_Reg
+    RegSvc --- I_PayCb
     PaySvc --- I_Pay
     NotifSvc --- I_Notif
 
@@ -241,7 +245,7 @@ flowchart TB
     MatchSvc -.-> I_Tourn
     MatchSvc -.-> I_Tables
     MatchSvc -.-> I_Reg
-    PaySvc -.-> I_Reg
+    PaySvc -.->|"«required» ⊃"| I_PayCb
 
     %% 7. Module Repositories -> Own SQL out Ports -> Own DB Schemas
     UserRepo --> P_SQL_ID
@@ -274,9 +278,9 @@ flowchart TB
 
     class Actors actor
     class PG_Checkout,PG_Core external
-    class Frontend,APIGW,AuthCtrl,PlayerCtrl,AuthSvc,PlayerSvc,UserRepo,PlayerRepo,ClubCtrl,ClubSvc,ClubRepo,TeamCtrl,TeamSvc,TeamRepo,TournCtrl,TournSvc,TournRepo,RegCtrl,RegSvc,RegRepo,MatchCtrl,MatchSvc,MatchRepo,PayWhCtrl,PaySvc,NotifSvc comp
+    class Frontend,APIGW,AuthCtrl,PlayerCtrl,AuthSvc,PlayerSvc,UserRepo,PlayerRepo,ClubCtrl,ClubSvc,ClubRepo,TeamCtrl,TeamSvc,TeamRepo,TournCtrl,TournSvc,TournRepo,RegCtrl,RegExpiryJob,RegSvc,RegRepo,MatchCtrl,MatchSvc,MatchRepo,PayWhCtrl,PaySvc,NotifSvc comp
     class P_HTTP_IN,P_WS_OUT,P_WH_IN,P_PSP_OUT,P_SQL_ID,P_SQL_CL,P_SQL_TM,P_SQL_TR,P_SQL_RG,P_SQL_MT port
-    class I_REST,I_WS,I_Webhook,I_PaymentsAPI,I_AuthAPI,I_PlayersAPI,I_ClubsAPI,I_TeamsAPI,I_TournAPI,I_RegAPI,I_MatchAPI,I_Auth,I_Players,I_Tables,I_Teams,I_Tourn,I_Reg,I_Pay,I_Notif,I_SQL_ID,I_SQL_CL,I_SQL_TM,I_SQL_TR,I_SQL_RG,I_SQL_MT iface
+    class I_REST,I_WS,I_Webhook,I_PaymentsAPI,I_AuthAPI,I_PlayersAPI,I_ClubsAPI,I_TeamsAPI,I_TournAPI,I_RegAPI,I_MatchAPI,I_Auth,I_Players,I_Tables,I_Teams,I_Tourn,I_Reg,I_PayCb,I_Pay,I_Notif,I_SQL_ID,I_SQL_CL,I_SQL_TM,I_SQL_TR,I_SQL_RG,I_SQL_MT iface
     class DB_ID,DB_CL,DB_TM,DB_TR,DB_RG,DB_MT db
     class PayNoRepo,NotifNoCtrl,NotifNoRepo placeholder
 
