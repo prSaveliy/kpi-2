@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Billiard CRM — UML Component Diagram (Interactive)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+
+  .title-block h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #0f172a;
+  }
+  .title-block p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  button.btn {
+    border: 1px solid #cbd5e1;
+    background: var(--surface);
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button.btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  button.btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+
+  .divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+    margin: 0 4px;
+  }
+
+  .workspace {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 20px;
+    background: #f8fafc;
+  }
+
+  svg#diagram {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    transform-origin: top center;
+    transition: transform 0.15s ease;
+  }
+
+  /* Calm default edges; vivid on hover/highlight */
+  .node, .edge, .iface-node {
+    transition: opacity 0.18s ease, filter 0.18s ease;
+  }
+  .node, .iface-node { cursor: pointer; }
+  .edge.soft { opacity: 0.45; }
+
+  svg.has-highlight .node:not(.hl),
+  svg.has-highlight .iface-node:not(.hl),
+  svg.has-highlight .edge:not(.hl) {
+    opacity: 0.1;
+  }
+  svg.has-highlight .edge.hl {
+    opacity: 1 !important;
+  }
+  svg.has-highlight .edge.hl path {
+    stroke: #2563eb !important;
+    stroke-width: 2.1px !important;
+  }
+  svg.has-highlight .node.hl-primary .box,
+  svg.has-highlight .iface-node.hl-primary .box {
+    stroke: #2563eb !important;
+    stroke-width: 2.5px !important;
+    filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.28));
+  }
+
+  .edge-label {
+    paint-order: stroke;
+    stroke: #ffffff;
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  aside.inspector {
+    width: 290px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 12.5px;
+  }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .card h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .card .entity-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    background: #e2e8f0;
+    color: #334155;
+  }
+  .badge-comp { background: #e0f2fe; color: #0369a1; }
+  .badge-port { background: #dbeafe; color: #1d4ed8; }
+  .badge-iface { background: #dcfce7; color: #15803d; }
+  .badge-ext { background: #fee2e2; color: #b91c1c; }
+  .badge-db { background: #f3e8ff; color: #7e22ce; }
+
+  .meta-list {
+    margin-top: 8px;
+    padding-left: 16px;
+    color: #334155;
+    line-height: 1.5;
+  }
+  .meta-list li { margin-bottom: 4px; }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 11.8px;
+    color: #475569;
+  }
+  .legend-swatch {
+    width: 24px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .hint {
+    font-size: 11.8px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-block">
+    <h1>Billiard CRM — UML Component Diagram</h1>
+    <p>Вертикальні фіча-модулі (Варіант B) · Синхронізовано з <code>spec.md</code> та <code>model.mmd</code></p>
+  </div>
+  <div class="controls">
+    <button class="btn active" id="btn-all" onclick="setScenario('all')">Усі зв'язки</button>
+    <button class="btn" id="btn-reg" onclick="setScenario('registration')">Сценарій: Реєстрація + Оплата</button>
+    <button class="btn" id="btn-psp" onclick="setScenario('psp-change')">Зміна: Заміна PSP</button>
+    <button class="btn" id="btn-db" onclick="setScenario('db-isolation')">Ізоляція БД (6 схем)</button>
+    <div class="divider"></div>
+    <button class="btn" onclick="zoomBy(-0.1)">−</button>
+    <button class="btn" onclick="resetZoom()">100%</button>
+    <button class="btn" onclick="zoomBy(0.1)">+</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="canvas-wrap">
+    <svg id="diagram" viewBox="0 0 1880 1170" width="1880" height="1170" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <aside class="inspector">
+    <div class="card" id="inspector-card">
+      <h2>Інспектор елемента</h2>
+      <div class="entity-title">Наведіть або клікніть елемент</div>
+      <p class="hint">
+        Наведення підсвічує пов'язані контракти й залежності та затемнює решту схеми. Клік фіксує вибір.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Легенда UML</h2>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14"><rect x="1" y="1" width="22" height="12" rx="3" fill="#fff" stroke="#64748b" stroke-width="1.3"/></svg>
+        <span>Компонент (<code>«component»</code>)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14"><rect x="6" y="1" width="12" height="12" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/></svg>
+        <span>Порт (<code>portin</code> / <code>portout</code>)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14">
+          <line x1="0" y1="7" x2="8" y2="7" stroke="#15803d" stroke-width="1.5"/>
+          <circle cx="12" cy="7" r="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+          <line x1="16" y1="7" x2="24" y2="7" stroke="#64748b" stroke-width="1.3" stroke-dasharray="2,2"/>
+        </svg>
+        <span>Контракт (lollipop + required)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14">
+          <line x1="1" y1="7" x2="20" y2="7" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,2"/>
+          <polyline points="16,3 21,7 16,11" fill="none" stroke="#64748b" stroke-width="1.4"/>
+        </svg>
+        <span>Внутрішня залежність (<code>..&gt;</code>)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14">
+          <line x1="1" y1="7" x2="20" y2="7" stroke="#2563eb" stroke-width="1.6"/>
+          <polyline points="16,3 21,7 16,11" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+        </svg>
+        <span>Делегування порту (<code>--&gt;</code>)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14"><rect x="1" y="1" width="22" height="12" rx="3" fill="#fff5f5" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="3,2"/></svg>
+        <span>Зовнішня система (<code>«external»</code>)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-swatch" viewBox="0 0 24 14"><rect x="2" y="2" width="20" height="10" rx="4" fill="#faf5ff" stroke="#9333ea" stroke-width="1.3"/></svg>
+        <span>Схема <code>Billiard DB</code></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Трасованість (Лаб 1–4)</h2>
+      <ul class="meta-list">
+        <li><b>Лаб 1 (ER):</b> 10 таблиць у 6 ізольованих схемах БД.</li>
+        <li><b>Лаб 2 (UC):</b> 5 акторів через WebUI; Payment Gateway — <code>«external»</code>.</li>
+        <li><b>Лаб 3–4:</b> <code>AuthMiddleware</code> в API Gateway (<code>IAuth</code>), webhook HMAC, <code>WS /events</code>.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("diagram");
+
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+function addText(parent, x, y, lines, opts = {}) {
+  const t = el("text", {
+    x, y,
+    "text-anchor": opts.anchor || "middle",
+    "font-size": opts.size || 11.2,
+    "font-weight": opts.weight || 500,
+    fill: opts.fill || "#1e293b",
+    "font-family": "Inter, Segoe UI, Arial, sans-serif",
+    class: opts.cls || ""
+  }, parent);
+  const arr = Array.isArray(lines) ? lines : [lines];
+  const lh = opts.lineHeight || (opts.size ? opts.size * 1.3 : 14.5);
+  const startY = y - ((arr.length - 1) * lh) / 2;
+  arr.forEach((line, i) => {
+    const sp = el("tspan", { x, y: startY + i * lh }, t);
+    if (opts.firstMuted && i === 0) {
+      sp.setAttribute("font-size", (opts.size || 11.2) - 1.6);
+      sp.setAttribute("font-weight", 500);
+      sp.setAttribute("fill", opts.mutedFill || "#64748b");
+    }
+    sp.textContent = line;
+  });
+  return t;
+}
+
+function drawCompIcon(parent, x, y, stroke = "#94a3b8") {
+  const g = el("g", { transform: `translate(${x}, ${y})` }, parent);
+  el("rect", { x: 3, y: 0, width: 10, height: 12, fill: "#fff", stroke, "stroke-width": 1.1 }, g);
+  el("rect", { x: 0, y: 2.2, width: 5, height: 2.6, fill: "#fff", stroke, "stroke-width": 1 }, g);
+  el("rect", { x: 0, y: 7, width: 5, height: 2.6, fill: "#fff", stroke, "stroke-width": 1 }, g);
+}
+
+// Markers
+const defs = el("defs", {}, svg);
+function makeMarker(id, color, open = false) {
+  const m = el("marker", {
+    id, viewBox: "0 0 10 10", refX: 9, refY: 5,
+    markerWidth: 6.5, markerHeight: 6.5, orient: "auto-start-reverse"
+  }, defs);
+  if (open) {
+    el("polyline", { points: "1.5,2 9,5 1.5,8", fill: "none", stroke: color, "stroke-width": 1.5 }, m);
+  } else {
+    el("path", { d: "M 1.5 2 L 9 5 L 1.5 8 z", fill: color }, m);
+  }
+}
+makeMarker("arr-dep", "#64748b", true);
+makeMarker("arr-del", "#2563eb", false);
+makeMarker("arr-req", "#64748b", true);
+makeMarker("arr-ext", "#dc2626", true);
+makeMarker("arr-actor", "#64748b", false);
+
+const layerContainers = el("g", {}, svg);
+const layerEdges = el("g", {}, svg);
+const layerNodes = el("g", {}, svg);
+const layerPorts = el("g", {}, svg);
+
+// ==================== CONTAINERS ====================
+// System Boundary: Billiard CRM
+el("rect", {
+  x: 28, y: 156, width: 1824, height: 986, rx: 12,
+  fill: "#fbfdff", stroke: "#334155", "stroke-width": 1.8
+}, layerContainers);
+addText(layerContainers, 48, 178, "«system boundary» Billiard CRM", { anchor: "start", size: 13, weight: 700, fill: "#0f172a" });
+
+// Backend Component Container
+el("rect", {
+  x: 56, y: 292, width: 1768, height: 656, rx: 10,
+  fill: "#f8fafc", stroke: "#94a3b8", "stroke-width": 1.6
+}, layerContainers);
+addText(layerContainers, 76, 314, "«component» Billiard CRM Backend", { anchor: "start", size: 12.5, weight: 700, fill: "#334155" });
+drawCompIcon(layerContainers, 1802, 302, "#64748b");
+
+// Database Container
+el("rect", {
+  x: 84, y: 1012, width: 1296, height: 112, rx: 10,
+  fill: "#fdfaff", stroke: "#c084fc", "stroke-width": 1.6
+}, layerContainers);
+addText(layerContainers, 102, 1032, "«database» Billiard DB (PostgreSQL) — ізольовані схеми за модулями", { anchor: "start", size: 12, weight: 700, fill: "#6b21a8" });
+
+// External Payment Gateway Container
+el("rect", {
+  x: 1344, y: 20, width: 508, height: 96, rx: 10,
+  fill: "#fff8f8", stroke: "#f87171", "stroke-width": 1.6, "stroke-dasharray": "6,4"
+}, layerContainers);
+addText(layerContainers, 1362, 40, "«external» Payment Gateway (Stripe / LiqPay)", { anchor: "start", size: 12, weight: 700, fill: "#991b1b" });
+
+// ==================== HELPERS ====================
+const nodes = {};
+const edges = [];
+
+function registerNode(id, info) { nodes[id] = { id, ...info }; }
+
+function drawBoxNode(id, x, y, w, h, lines, style = {}, info = {}) {
+  const g = el("g", { class: "node", "data-id": id }, layerNodes);
+  el("rect", {
+    class: "box", x, y, width: w, height: h, rx: style.rx || 6,
+    fill: style.fill || "#ffffff",
+    stroke: style.stroke || "#cbd5e1",
+    "stroke-width": style.sw || 1.4,
+    "stroke-dasharray": style.dash || ""
+  }, g);
+  if (style.compIcon) drawCompIcon(g, x + w - 18, y + 6, style.iconStroke || "#94a3b8");
+  addText(g, x + w / 2, y + h / 2 + 3, lines, {
+    size: style.size || 11.2,
+    weight: style.weight || 600,
+    fill: style.text || "#1e293b",
+    firstMuted: style.firstMuted || false,
+    mutedFill: style.mutedFill || "#64748b"
+  });
+  registerNode(id, { ...info, x, y, w, h, cx: x + w / 2, cy: y + h / 2, el: g });
+  return nodes[id];
+}
+
+function drawPort(id, cx, cy, labelLines, side, info = {}) {
+  const g = el("g", { class: "node", "data-id": id }, layerPorts);
+  const s = 16;
+  el("rect", {
+    class: "box", x: cx - s / 2, y: cy - s / 2, width: s, height: s, rx: 2.5,
+    fill: "#eff6ff", stroke: "#2563eb", "stroke-width": 1.8
+  }, g);
+  const lx = side === "top" ? cx + 13 : cx;
+  const ly = side === "top" ? cy - 2 : cy + 20;
+  const anchor = side === "bottom" ? "middle" : "start";
+  addText(g, lx, ly, labelLines, { anchor, size: 10.2, weight: 600, fill: "#1e40af", cls: "edge-label" });
+  registerNode(id, { ...info, kind: "Port", x: cx - s / 2, y: cy - s / 2, w: s, h: s, cx, cy, el: g });
+  return nodes[id];
+}
+
+function drawLollipop(id, cx, cy, label, info = {}) {
+  const g = el("g", { class: "iface-node", "data-id": id }, layerNodes);
+  el("circle", {
+    class: "box", cx, cy, r: 7,
+    fill: "#f0fdf4", stroke: "#15803d", "stroke-width": 1.7
+  }, g);
+  const labelY = info.labelPos === "top" ? cy - 12 : info.labelPos === "right" ? cy + 3 : cy + 19;
+  const labelX = info.labelPos === "right" ? cx + 12 : cx;
+  const anchor = info.labelPos === "right" ? "start" : "middle";
+  addText(g, labelX, labelY, label, { anchor, size: 10.2, weight: 600, fill: "#166534", cls: "edge-label" });
+  registerNode(id, { ...info, kind: "Interface", cx, cy, x: cx - 7, y: cy - 7, w: 14, h: 14, el: g });
+  return nodes[id];
+}
+
+function drawCylinder(id, x, y, w, h, lines, info = {}) {
+  const g = el("g", { class: "node", "data-id": id }, layerNodes);
+  const ry = 7.5;
+  const d = `M ${x} ${y + ry}
+             A ${w / 2} ${ry} 0 0 1 ${x + w} ${y + ry}
+             L ${x + w} ${y + h - ry}
+             A ${w / 2} ${ry} 0 0 1 ${x} ${y + h - ry} Z`;
+  el("path", { class: "box", d, fill: "#faf5ff", stroke: "#a855f7", "stroke-width": 1.4 }, g);
+  el("ellipse", { cx: x + w / 2, cy: y + ry, rx: w / 2, ry, fill: "#f3e8ff", stroke: "#a855f7", "stroke-width": 1.3 }, g);
+  addText(g, x + w / 2, y + h / 2 + 5, lines, { size: 10.4, weight: 600, fill: "#581c87", lineHeight: 13.5 });
+  registerNode(id, { ...info, kind: "DB Schema", x, y, w, h, cx: x + w / 2, cy: y + h / 2, el: g });
+  return nodes[id];
+}
+
+function addEdge(from, to, d, opts = {}) {
+  const cls = opts.soft ? "edge soft" : "edge";
+  const g = el("g", { class: cls, "data-from": from, "data-to": to }, layerEdges);
+  const attrs = {
+    d, fill: "none",
+    stroke: opts.color || "#64748b",
+    "stroke-width": opts.sw || 1.35
+  };
+  if (opts.dash) attrs["stroke-dasharray"] = opts.dash;
+  if (opts.markerEnd) attrs["marker-end"] = `url(#${opts.markerEnd})`;
+  el("path", attrs, g);
+  if (opts.label) {
+    addText(g, opts.lx, opts.ly, opts.label, {
+      size: 9.8, weight: 600, fill: opts.labelFill || "#475569",
+      anchor: opts.anchor || "middle", cls: "edge-label"
+    });
+  }
+  edges.push({ from, to, el: g });
+}
+
+// ==================== TOP ENTITIES ====================
+drawBoxNode("Actors", 530, 26, 350, 54,
+  ["«actors»", "User · Player · Captain · Organizer · Admin"],
+  { fill: "#fefce8", stroke: "#eab308", rx: 26, firstMuted: true, mutedFill: "#a16207", text: "#713f12" },
+  {
+    title: "Актори системи (Лаб 2)", kind: "Actors",
+    desc: "Усі 5 людських акторів працюють через Frontend (WebUI SPA). Актор Player під час оплати перенаправляється напряму на Hosted Checkout Page.",
+    provided: [], required: ["Frontend (WebUI)", "Hosted Checkout Page"]
+  }
+);
+
+drawBoxNode("PG_Checkout", 1364, 54, 214, 46,
+  ["Hosted Checkout Page"],
+  { fill: "#ffffff", stroke: "#f87171", compIcon: true, iconStroke: "#ef4444", text: "#7f1d1d" },
+  {
+    title: "Hosted Checkout Page", kind: "External",
+    desc: "Зовнішня сторінка оплати на стороні Payment Gateway (Stripe / LiqPay). Належить зовнішній системі (Лаб 3–4).",
+    provided: ["Оплата внеску (Redirect)"], required: []
+  }
+);
+
+drawBoxNode("PG_Core", 1600, 54, 232, 46,
+  ["Payment Processor Core"],
+  { fill: "#ffffff", stroke: "#f87171", compIcon: true, iconStroke: "#ef4444", text: "#7f1d1d" },
+  {
+    title: "Payment Processor Core (Stripe / LiqPay)", kind: "External",
+    desc: "Надає Payments API для створення Checkout-сесій та викликає Webhook нашої системи для асинхронних подій charge.successful / charge.failed.",
+    provided: ["Payments API"], required: ["Webhook (POST /api/webhooks/payment)"]
+  }
+);
+
+drawBoxNode("Frontend", 565, 180, 280, 48,
+  ["Frontend (WebUI SPA)"],
+  { fill: "#ffffff", stroke: "#64748b", compIcon: true, size: 12 },
+  {
+    title: "Frontend (WebUI SPA)", kind: "Component",
+    desc: "Клієнтський веб-інтерфейс усередині межі Billiard CRM. Споживає REST /api та підписується на WS /events.",
+    provided: ["Web UI для 5 акторів"], required: ["REST /api", "WS /events"]
+  }
+);
+
+// Boundary Interfaces (Lollipops)
+drawLollipop("I_REST", 705, 258, "REST /api", { labelPos: "right", title: "REST /api", desc: "Головний HTTP-контракт бекенду, наданий через порт HTTP in.", provided: ["HTTP in"], required: ["Frontend"] });
+drawLollipop("I_WS", 1070, 258, "WS /events", { labelPos: "right", title: "WS /events", desc: "WebSocket-канал push-подій (REGISTRATION_CONFIRMED, SESSION_EXPIRED із Лаб 4).", provided: ["WS out"], required: ["Frontend"] });
+drawLollipop("I_Webhook", 1520, 222, "Webhook", { labelPos: "right", title: "Webhook (POST /api/webhooks/payment)", desc: "Контракт вхідного вебхука з HMAC-підписом, який надає Billiard CRM для Payment Gateway.", provided: ["webhook in"], required: ["Payment Processor Core"] });
+drawLollipop("I_PaymentsAPI", 1730, 136, "Payments API", { labelPos: "right", title: "Payments API (POST /v1/checkout/sessions)", desc: "Зовнішній контракт платіжного шлюзу (поза межею Billiard CRM), який споживає порт PSP out.", provided: ["Payment Processor Core"], required: ["PSP out"] });
+
+// Backend Top Boundary Ports
+drawPort("P_HTTP_IN", 705, 292, "HTTP in", "top", { title: "Port: HTTP in (portin)", desc: "Вхідний HTTP-порт на межі Billiard CRM Backend. Надає REST /api та делегує до API Gateway." });
+drawPort("P_WS_OUT", 1070, 292, "WS out", "top", { title: "Port: WS out (portout)", desc: "Вихідний WebSocket-порт. Надає WS /events; делегується з Notifications.NotificationService." });
+drawPort("P_WH_IN", 1520, 292, "webhook in", "top", { title: "Port: webhook in (portin)", desc: "Вхідний порт вебхуків. Перевірка HMAC та делегування до Payments.PaymentWebhookController." });
+drawPort("P_PSP_OUT", 1730, 292, "PSP out", "top", { title: "Port: PSP out (portout)", desc: "Вихідний порт інтеграції з платіжним провайдером (Payment Service Provider). Використовується PaymentService." });
+
+// API Gateway
+drawBoxNode("APIGW", 575, 336, 260, 48,
+  ["API Gateway", "Router + AuthMiddleware"],
+  { fill: "#eff6ff", stroke: "#3b82f6", compIcon: true, iconStroke: "#2563eb", size: 11.5 },
+  {
+    title: "API Gateway (Router + AuthMiddleware)", kind: "Component",
+    desc: "Єдина точка входу HTTP-трафіку всередині бекенду. Перевіряє JWT-токен і роль через IAuth (Лаб 3) та маршрутизує запити на HTTP-контракти модулів.",
+    provided: [], required: ["IAuth", "auth API", "players API", "clubs API", "teams API", "tournaments API", "registrations API", "matches API"]
+  }
+);
+
+// ==================== 8 VERTICAL MODULES ====================
+const modules = [
+  {
+    id: "M_Identity", title: "Identity & Players", x: 84, w: 244,
+    ctrls: [
+      { id: "AuthCtrl", label: "AuthController", api: "I_AuthAPI", apiLabel: "auth API" },
+      { id: "PlayerCtrl", label: "PlayerController", api: "I_PlayersAPI", apiLabel: "players API" }
+    ],
+    svcs: [
+      { id: "AuthSvc", label: "AuthService", provides: { id: "I_Auth", label: "IAuth" } },
+      { id: "PlayerSvc", label: "PlayerService", provides: { id: "I_Players", label: "IPlayers" } }
+    ],
+    repos: [
+      { id: "UserRepo", label: "UserRepository" },
+      { id: "PlayerRepo", label: "PlayerRepository" }
+    ],
+    schema: { id: "DB_ID", port: "P_SQL_ID", iface: "I_SQL_ID", name: "identity", tables: "users, player" }
+  },
+  {
+    id: "M_Clubs", title: "Clubs & Tables", x: 344, w: 190,
+    ctrls: [{ id: "ClubCtrl", label: "ClubTableController", api: "I_ClubsAPI", apiLabel: "clubs API" }],
+    svcs: [{ id: "ClubSvc", label: "ClubTableService", provides: { id: "I_Tables", label: "ITables" } }],
+    repos: [{ id: "ClubRepo", label: "ClubRepository" }],
+    schema: { id: "DB_CL", port: "P_SQL_CL", iface: "I_SQL_CL", name: "clubs", tables: "club, billiard_table" }
+  },
+  {
+    id: "M_Teams", title: "Teams", x: 550, w: 190,
+    ctrls: [{ id: "TeamCtrl", label: "TeamController", api: "I_TeamsAPI", apiLabel: "teams API" }],
+    svcs: [{ id: "TeamSvc", label: "TeamService", provides: { id: "I_Teams", label: "ITeams" }, requires: ["I_Players"] }],
+    repos: [{ id: "TeamRepo", label: "TeamRepository" }],
+    schema: { id: "DB_TM", port: "P_SQL_TM", iface: "I_SQL_TM", name: "teams", tables: "team, team_member" }
+  },
+  {
+    id: "M_Tournaments", title: "Tournaments", x: 756, w: 190,
+    ctrls: [{ id: "TournCtrl", label: "TournamentController", api: "I_TournAPI", apiLabel: "tournaments API" }],
+    svcs: [{ id: "TournSvc", label: "TournamentService", provides: { id: "I_Tourn", label: "ITournaments" }, requires: ["I_Tables"] }],
+    repos: [{ id: "TournRepo", label: "TournamentRepository" }],
+    schema: { id: "DB_TR", port: "P_SQL_TR", iface: "I_SQL_TR", name: "tournaments", tables: "tournament" }
+  },
+  {
+    id: "M_Registrations", title: "Registrations", x: 962, w: 202,
+    ctrls: [{ id: "RegCtrl", label: "RegistrationController", api: "I_RegAPI", apiLabel: "registrations API" }],
+    svcs: [{ id: "RegSvc", label: "RegistrationService", provides: { id: "I_Reg", label: "IRegistrations" }, requires: ["I_Tourn", "I_Players", "I_Teams", "I_Pay", "I_Notif"] }],
+    repos: [{ id: "RegRepo", label: "RegistrationRepository" }],
+    schema: { id: "DB_RG", port: "P_SQL_RG", iface: "I_SQL_RG", name: "registrations", tables: "tournament_registration" }
+  },
+  {
+    id: "M_Matches", title: "Matches", x: 1180, w: 190,
+    ctrls: [{ id: "MatchCtrl", label: "MatchController", api: "I_MatchAPI", apiLabel: "matches API" }],
+    svcs: [{ id: "MatchSvc", label: "MatchService", requires: ["I_Tourn", "I_Tables", "I_Reg"] }],
+    repos: [{ id: "MatchRepo", label: "MatchRepository" }],
+    schema: { id: "DB_MT", port: "P_SQL_MT", iface: "I_SQL_MT", name: "matches", tables: "match, match_participant" }
+  },
+  {
+    id: "M_Payments", title: "Payments", x: 1396, w: 204,
+    ctrls: [{ id: "PayWhCtrl", label: "PaymentWebhookController" }],
+    svcs: [{ id: "PaySvc", label: "PaymentService", provides: { id: "I_Pay", label: "IPayments" }, requires: ["I_Reg"] }],
+    repos: [],
+    noRepoLabel: "«без репозиторію»",
+    schema: null
+  },
+  {
+    id: "M_Notifications", title: "Notifications", x: 1616, w: 184,
+    ctrls: [],
+    noCtrlLabel: "«без контролера»",
+    svcs: [{ id: "NotifSvc", label: "NotificationService", provides: { id: "I_Notif", label: "INotifications" } }],
+    repos: [],
+    noRepoLabel: "«без репозиторію»",
+    schema: null
+  }
+];
+
+const MOD_Y = 456;
+const MOD_H = 264;
+const Y_CTRL = 496;
+const Y_SVC = 576;
+const Y_REPO = 656;
+const BOX_H = 44;
+
+modules.forEach((m) => {
+  // Module container
+  el("rect", {
+    x: m.x, y: MOD_Y, width: m.w, height: MOD_H, rx: 8,
+    fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 1.3
+  }, layerContainers);
+  el("rect", {
+    x: m.x, y: MOD_Y, width: m.w, height: 26, rx: 7,
+    fill: "#f1f5f9", stroke: "#cbd5e1", "stroke-width": 1.1
+  }, layerContainers);
+  addText(layerContainers, m.x + m.w / 2, MOD_Y + 16, m.title, { size: 11, weight: 700, fill: "#334155" });
+
+  // Controllers
+  if (m.ctrls.length === 0) {
+    el("rect", {
+      x: m.x + 12, y: Y_CTRL, width: m.w - 24, height: BOX_H, rx: 6,
+      fill: "none", stroke: "#e2e8f0", "stroke-width": 1.2, "stroke-dasharray": "4,4"
+    }, layerContainers);
+    addText(layerContainers, m.x + m.w / 2, Y_CTRL + BOX_H / 2 + 3, m.noCtrlLabel, { size: 10, weight: 500, fill: "#94a3b8" });
+  } else {
+    const gap = 8;
+    const bw = (m.w - 20 - gap * (m.ctrls.length - 1)) / m.ctrls.length;
+    m.ctrls.forEach((c, idx) => {
+      const bx = m.x + 10 + idx * (bw + gap);
+      drawBoxNode(c.id, bx, Y_CTRL, bw, BOX_H, [c.label], { size: m.ctrls.length > 1 ? 9.8 : 10.8 }, {
+        title: c.label, kind: "Component",
+        desc: `Контролер модуля «${m.title}». Приймає запити через ${c.apiLabel ? c.apiLabel : "порт webhook in"} та делегує логіку сервісу.`,
+        provided: c.apiLabel ? [c.apiLabel] : ["Webhook (via webhook in)"],
+        required: [m.svcs[idx]?.label || m.svcs[0].label]
+      });
+      if (c.api) {
+        drawLollipop(c.api, bx + bw / 2, 430, c.apiLabel, {
+          labelPos: "right", title: `HTTP Contract: ${c.apiLabel}`,
+          desc: `Внутрішній HTTP-контракт модуля «${m.title}», на який API Gateway маршрутизує клієнтські запити.`,
+          provided: [c.label], required: ["API Gateway"]
+        });
+        addEdge(c.id, c.api, `M ${bx + bw / 2} ${Y_CTRL} L ${bx + bw / 2} ${437}`, { color: "#15803d", sw: 1.5 });
+      }
+    });
+  }
+
+  // Services
+  {
+    const gap = 8;
+    const bw = (m.w - 20 - gap * (m.svcs.length - 1)) / m.svcs.length;
+    m.svcs.forEach((s, idx) => {
+      const bx = m.x + 10 + idx * (bw + gap);
+      drawBoxNode(s.id, bx, Y_SVC, bw, BOX_H, [s.label], { size: m.svcs.length > 1 ? 9.8 : 10.8, fill: "#f8fafc", stroke: "#94a3b8" }, {
+        title: s.label, kind: "Component",
+        desc: `Доменний сервіс модуля «${m.title}». Інкапсулює бізнес-правила та інваріанти модуля.`,
+        provided: s.provides ? [s.provides.label] : [],
+        required: [...(s.requires || []), ...(m.repos[idx] ? [m.repos[idx].label] : [])]
+      });
+      if (m.ctrls[idx]) {
+        const ctrl = nodes[m.ctrls[idx].id];
+        addEdge(ctrl.id, s.id, `M ${ctrl.cx} ${ctrl.y + ctrl.h} L ${bx + bw / 2} ${Y_SVC}`, {
+          color: "#64748b", dash: "4,3", markerEnd: "arr-dep"
+        });
+      }
+      if (s.provides) {
+        const lx = bx + bw / 2;
+        const ly = 752;
+        drawLollipop(s.provides.id, lx, ly, s.provides.label, {
+          labelPos: "right",
+          title: `Contract: ${s.provides.label}`,
+          desc: `Міжмодульний інтерфейс (provided by ${s.label}). Інші модулі залежать лише від контракту.`,
+          provided: [s.label], required: []
+        });
+        const sx = m.repos.length ? bx + bw - 8 : lx;
+        addEdge(s.id, s.provides.id, `M ${sx} ${Y_SVC + BOX_H} L ${sx} 734 L ${lx} 734 L ${lx} ${ly - 7}`, {
+          color: "#15803d", sw: 1.5
+        });
+      }
+    });
+  }
+
+  // Repositories
+  if (m.repos.length === 0) {
+    el("rect", {
+      x: m.x + 12, y: Y_REPO, width: m.w - 24, height: BOX_H, rx: 6,
+      fill: "none", stroke: "#e2e8f0", "stroke-width": 1.2, "stroke-dasharray": "4,4"
+    }, layerContainers);
+    addText(layerContainers, m.x + m.w / 2, Y_REPO + BOX_H / 2 + 3, m.noRepoLabel, { size: 10, weight: 500, fill: "#94a3b8" });
+  } else {
+    const gap = 8;
+    const bw = (m.w - 20 - gap * (m.repos.length - 1)) / m.repos.length;
+    m.repos.forEach((r, idx) => {
+      const bx = m.x + 10 + idx * (bw + gap);
+      drawBoxNode(r.id, bx, Y_REPO, bw, BOX_H, [r.label], { size: m.repos.length > 1 ? 9.6 : 10.6 }, {
+        title: r.label, kind: "Component",
+        desc: `Репозиторій доступу до даних модуля «${m.title}». Працює виключно зі схемою "${m.schema.name}" (${m.schema.tables}).`,
+        provided: [], required: [`SQL out (${m.schema.name})`]
+      });
+      const svc = nodes[m.svcs[idx]?.id || m.svcs[0].id];
+      addEdge(svc.id, r.id, `M ${bx + bw / 2} ${svc.y + svc.h} L ${bx + bw / 2} ${Y_REPO}`, {
+        color: "#64748b", dash: "4,3", markerEnd: "arr-dep"
+      });
+    });
+  }
+
+  // Per-module SQL out port + SQL lollipop + DB schema
+  if (m.schema) {
+    const px = m.x + m.w / 2;
+    drawPort(m.schema.port, px, 948, `SQL out (${m.schema.name})`, "bottom", {
+      title: `Port: SQL out (${m.schema.name})`,
+      desc: `Виділений вихідний порт БД модуля «${m.title}». Гарантує ізоляцію даних схеми ${m.schema.name}.`
+    });
+    drawLollipop(m.schema.iface, px, 990, "SQL", {
+      labelPos: "right", title: `SQL (${m.schema.name})`,
+      desc: `Контракт доступу до схеми "${m.schema.name}" (${m.schema.tables}) у PostgreSQL.`
+    });
+    drawCylinder(m.schema.id, m.x + 12, 1044, m.w - 24, 66,
+      [`schema: ${m.schema.name}`, m.schema.tables],
+      {
+        title: `Billiard DB · schema "${m.schema.name}"`,
+        desc: `Ізольована схема PostgreSQL для модуля «${m.title}». Таблиці (Лаб 1 ER): ${m.schema.tables}.`
+      }
+    );
+
+    m.repos.forEach((r) => {
+      const rn = nodes[r.id];
+      addEdge(rn.id, m.schema.port, `M ${rn.cx} ${rn.y + rn.h} L ${rn.cx} 924 L ${px} 924 L ${px} 940`, {
+        color: "#9333ea", sw: 1.35, markerEnd: "arr-del", soft: true
+      });
+    });
+    addEdge(m.schema.port, m.schema.iface, `M ${px} 956 L ${px} 983`, { color: "#64748b", dash: "3,2", sw: 1.35 });
+    addEdge(m.schema.id, m.schema.iface, `M ${px} 1044 L ${px} 997`, { color: "#15803d", sw: 1.5 });
+  }
+});
+
+// ==================== EXTERNAL & BOUNDARY CONNECTIONS ====================
+addEdge("Actors", "Frontend", `M 705 80 L 705 180`, { color: "#64748b", sw: 1.5, markerEnd: "arr-actor" });
+addEdge("Actors", "PG_Checkout", `M 880 53 L 1326 53 L 1326 77 L 1364 77`, {
+  color: "#64748b", sw: 1.4, markerEnd: "arr-actor",
+  label: "Player redirect (payment)", lx: 1104, ly: 45
+});
+
+// Frontend <-> REST /api <-> HTTP in -> API Gateway
+addEdge("Frontend", "I_REST", `M 705 228 L 705 251`, { color: "#64748b", dash: "4,3", sw: 1.4, markerEnd: "arr-req" });
+addEdge("P_HTTP_IN", "I_REST", `M 705 284 L 705 265`, { color: "#15803d", sw: 1.7 });
+addEdge("P_HTTP_IN", "APIGW", `M 705 300 L 705 336`, { color: "#2563eb", sw: 1.8, markerEnd: "arr-del" });
+
+// Frontend <-> WS /events <-> WS out <-- NotificationService
+addEdge("Frontend", "I_WS", `M 845 204 L 1070 204 L 1070 251`, {
+  color: "#64748b", dash: "4,3", sw: 1.4, markerEnd: "arr-req",
+  label: "subscribe", lx: 958, ly: 196
+});
+addEdge("P_WS_OUT", "I_WS", `M 1070 284 L 1070 265`, { color: "#15803d", sw: 1.7 });
+addEdge("NotifSvc", "P_WS_OUT", `M 1790 598 L 1810 598 L 1810 402 L 1070 402 L 1070 300`, {
+  color: "#2563eb", sw: 1.6, markerEnd: "arr-del",
+  label: "REGISTRATION_CONFIRMED / SESSION_EXPIRED", lx: 1356, ly: 394, labelFill: "#1e40af"
+});
+
+// Payment Gateway <-> Webhook <-> webhook in -> PaymentWebhookController
+addEdge("PG_Core", "I_Webhook", `M 1646 100 L 1646 132 L 1520 132 L 1520 215`, {
+  color: "#dc2626", dash: "4,3", sw: 1.5, markerEnd: "arr-ext",
+  label: "charge.successful / failed", lx: 1582, ly: 125, labelFill: "#b91c1c"
+});
+addEdge("P_WH_IN", "I_Webhook", `M 1520 284 L 1520 229`, { color: "#15803d", sw: 1.7 });
+addEdge("P_WH_IN", "PayWhCtrl", `M 1520 300 L 1520 472 L 1498 472 L 1498 496`, {
+  color: "#2563eb", sw: 1.6, markerEnd: "arr-del",
+  label: "delegation (HMAC)", lx: 1460, ly: 356, labelFill: "#1e40af"
+});
+
+// PaymentService -> PSP out -> Payments API <- Payment Gateway
+addEdge("PaySvc", "P_PSP_OUT", `M 1590 598 L 1606 598 L 1606 374 L 1730 374 L 1730 300`, {
+  color: "#2563eb", sw: 1.6, markerEnd: "arr-del",
+  label: "checkout session", lx: 1672, ly: 366, labelFill: "#1e40af"
+});
+addEdge("P_PSP_OUT", "I_PaymentsAPI", `M 1730 284 L 1730 143`, { color: "#64748b", dash: "4,3", sw: 1.5, markerEnd: "arr-req" });
+addEdge("PG_Core", "I_PaymentsAPI", `M 1730 100 L 1730 129`, { color: "#15803d", sw: 1.7 });
+
+// API Gateway -> HTTP Module Contracts
+const httpApis = ["I_AuthAPI", "I_PlayersAPI", "I_ClubsAPI", "I_TeamsAPI", "I_TournAPI", "I_RegAPI", "I_MatchAPI"];
+httpApis.forEach((apiId) => {
+  const t = nodes[apiId];
+  addEdge("APIGW", apiId, `M 705 384 L 705 400 L ${t.cx} 400 L ${t.cx} 423`, {
+    color: "#64748b", dash: "4,3", sw: 1.25, markerEnd: "arr-req", soft: true
+  });
+});
+
+// API Gateway -> IAuth
+addEdge("APIGW", "I_Auth", `M 575 360 L 68 360 L 68 796 L ${nodes.I_Auth.cx} 796 L ${nodes.I_Auth.cx} 759`, {
+  color: "#64748b", dash: "4,3", sw: 1.35, markerEnd: "arr-req", soft: true,
+  label: "JWT & role", lx: 120, ly: 353
+});
+
+// ==================== INTER-MODULE SERVICE CONTRACTS (CLEAN SEPARATED BUS BELOW LABELS) ====================
+// Bus channels sit cleanly at y=792..896, well below lollipop labels at y=752!
+const interModuleCalls = [
+  { from: "TeamSvc", to: "I_Players", busY: 794 },
+  { from: "TournSvc", to: "I_Tables", busY: 806 },
+  { from: "RegSvc", to: "I_Tourn", busY: 818 },
+  { from: "RegSvc", to: "I_Players", busY: 830 },
+  { from: "RegSvc", to: "I_Teams", busY: 842 },
+  { from: "RegSvc", to: "I_Pay", busY: 818 },
+  { from: "RegSvc", to: "I_Notif", busY: 830 },
+  { from: "MatchSvc", to: "I_Tourn", busY: 856 },
+  { from: "MatchSvc", to: "I_Tables", busY: 868 },
+  { from: "MatchSvc", to: "I_Reg", busY: 880 },
+  { from: "PaySvc", to: "I_Reg", busY: 892 }
+];
+
+interModuleCalls.forEach(({ from, to, busY }) => {
+  const s = nodes[from];
+  const t = nodes[to];
+  const sx = s.x + 12;
+  addEdge(from, to, `M ${sx} ${s.y + s.h} L ${sx} ${busY} L ${t.cx} ${busY} L ${t.cx} ${t.cy + 7}`, {
+    color: "#64748b", dash: "4,3", sw: 1.25, markerEnd: "arr-req", soft: true
+  });
+});
+
+// ==================== INTERACTIVITY ====================
+let lockedId = null;
+let activeScenario = "all";
+
+const scenarios = {
+  registration: {
+    title: "Сценарій: Реєстрація + Оплата (Лаб 3–4)",
+    desc: "Наскрізний потік: WebUI → API Gateway (JWT via IAuth) → RegistrationService (ITournaments, IPlayers, ITeams, IPayments) → PaymentService → PSP out → Payments API → Hosted Checkout → Webhook (HMAC) → IRegistrations → INotifications → WS out.",
+    nodes: [
+      "Actors", "Frontend", "I_REST", "P_HTTP_IN", "APIGW", "I_Auth", "AuthSvc",
+      "I_RegAPI", "RegCtrl", "RegSvc", "RegRepo", "P_SQL_RG", "I_SQL_RG", "DB_RG",
+      "I_Tourn", "TournSvc", "I_Players", "PlayerSvc", "I_Teams", "TeamSvc",
+      "I_Pay", "PaySvc", "P_PSP_OUT", "I_PaymentsAPI", "PG_Core", "PG_Checkout",
+      "I_Webhook", "P_WH_IN", "PayWhCtrl", "I_Reg",
+      "I_Notif", "NotifSvc", "P_WS_OUT", "I_WS"
+    ]
+  },
+  "psp-change": {
+    title: "Аналіз впливу: Заміна PSP (Stripe → LiqPay)",
+    desc: "Завдяки вертикальним модулям та ізоляції через контракт IPayments і порти PSP out / webhook in, заміна платіжного провайдера зачіпає лише модуль Payments — жоден інший модуль і жодна схема БД не змінюються.",
+    nodes: ["PG_Core", "PG_Checkout", "I_PaymentsAPI", "P_PSP_OUT", "I_Webhook", "P_WH_IN", "PayWhCtrl", "PaySvc", "I_Pay"]
+  },
+  "db-isolation": {
+    title: "Ізоляція даних: 6 схем Billiard DB",
+    desc: "Кожен із 6 модулів-власників даних має власний вихідний порт SQL out і звертається виключно до своєї схеми PostgreSQL (усі 10 таблиць із Лаб 1 ER).",
+    nodes: [
+      "UserRepo", "PlayerRepo", "P_SQL_ID", "I_SQL_ID", "DB_ID",
+      "ClubRepo", "P_SQL_CL", "I_SQL_CL", "DB_CL",
+      "TeamRepo", "P_SQL_TM", "I_SQL_TM", "DB_TM",
+      "TournRepo", "P_SQL_TR", "I_SQL_TR", "DB_TR",
+      "RegRepo", "P_SQL_RG", "I_SQL_RG", "DB_RG",
+      "MatchRepo", "P_SQL_MT", "I_SQL_MT", "DB_MT"
+    ]
+  }
+};
+
+function clearHighlight() {
+  svg.classList.remove("has-highlight");
+  svg.querySelectorAll(".hl, .hl-primary").forEach((n) => n.classList.remove("hl", "hl-primary"));
+}
+
+function updateInspector(title, kind, desc, extraList = []) {
+  const card = document.getElementById("inspector-card");
+  const badgeClass =
+    kind === "Port" ? "badge-port" :
+    kind === "Interface" ? "badge-iface" :
+    kind === "External" ? "badge-ext" :
+    kind === "DB Schema" ? "badge-db" : "badge-comp";
+  const listHtml = extraList.length
+    ? `<ul class="meta-list">${extraList.map((i) => `<li>${i}</li>`).join("")}</ul>`
+    : "";
+  card.innerHTML = `
+    <h2>Інспектор елемента</h2>
+    <div><span class="badge ${badgeClass}">${kind || "Info"}</span></div>
+    <div class="entity-title">${title}</div>
+    <p class="hint" style="color:#334155;margin-top:4px;">${desc || ""}</p>
+    ${listHtml}
+  `;
+}
+
+function highlightNode(id) {
+  clearHighlight();
+  const target = nodes[id];
+  if (!target) return;
+  svg.classList.add("has-highlight");
+  target.el.classList.add("hl", "hl-primary");
+
+  const neighbors = new Set([id]);
+  edges.forEach((e) => {
+    if (e.from === id || e.to === id) {
+      e.el.classList.add("hl");
+      neighbors.add(e.from);
+      neighbors.add(e.to);
+    }
+  });
+  neighbors.forEach((nid) => {
+    if (nodes[nid]) nodes[nid].el.classList.add("hl");
+  });
+
+  const extras = [];
+  if (target.provided && target.provided.length) extras.push(`<b>Надає:</b> ${target.provided.join(", ")}`);
+  if (target.required && target.required.length) extras.push(`<b>Споживає:</b> ${target.required.join(", ")}`);
+  updateInspector(target.title || id, target.kind || "Component", target.desc || "", extras);
+}
+
+function setScenario(key) {
+  lockedId = null;
+  activeScenario = key;
+  document.querySelectorAll("header .btn[id^='btn-']").forEach((b) => b.classList.remove("active"));
+  const btnMap = { all: "btn-all", registration: "btn-reg", "psp-change": "btn-psp", "db-isolation": "btn-db" };
+  if (btnMap[key]) document.getElementById(btnMap[key]).classList.add("active");
+
+  if (key === "all") {
+    clearHighlight();
+    updateInspector("Усі компоненти та зв'язки", "Overview", "Наведіть на будь-який компонент, порт, інтерфейс чи схему БД для підсвічування його зв'язків.");
+    return;
+  }
+
+  const sc = scenarios[key];
+  clearHighlight();
+  svg.classList.add("has-highlight");
+  const set = new Set(sc.nodes);
+  sc.nodes.forEach((id) => {
+    if (nodes[id]) nodes[id].el.classList.add("hl");
+  });
+  edges.forEach((e) => {
+    if (set.has(e.from) && set.has(e.to)) e.el.classList.add("hl");
+  });
+  updateInspector(sc.title, "Scenario", sc.desc);
+}
+
+Object.values(nodes).forEach((n) => {
+  n.el.addEventListener("mouseenter", () => {
+    if (!lockedId) highlightNode(n.id);
+  });
+  n.el.addEventListener("mouseleave", () => {
+    if (!lockedId) {
+      if (activeScenario === "all") clearHighlight();
+      else setScenario(activeScenario);
+    }
+  });
+  n.el.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (lockedId === n.id) {
+      lockedId = null;
+      setScenario(activeScenario);
+    } else {
+      lockedId = n.id;
+      highlightNode(n.id);
+    }
+  });
+});
+
+svg.addEventListener("click", () => {
+  if (lockedId) {
+    lockedId = null;
+    setScenario(activeScenario);
+  }
+});
+
+let scale = 0.82;
+function applyZoom() { svg.style.transform = `scale(${scale})`; }
+function zoomBy(delta) {
+  scale = Math.min(1.6, Math.max(0.45, +(scale + delta).toFixed(2)));
+  applyZoom();
+}
+function resetZoom() { scale = 1; applyZoom(); }
+applyZoom();
+</script>
+</body>
+</html>
