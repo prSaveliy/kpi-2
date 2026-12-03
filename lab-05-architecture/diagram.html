@@ -347,8 +347,8 @@ function addText(parent, x, y, lines, opts = {}) {
   return t;
 }
 
-function drawCompIcon(parent, x, y, stroke = "#94a3b8") {
-  const g = el("g", { transform: `translate(${x}, ${y})` }, parent);
+function drawCompIcon(parent, x, y, stroke = "#94a3b8", scale = 1) {
+  const g = el("g", { transform: `translate(${x}, ${y}) scale(${scale})` }, parent);
   el("rect", { x: 3, y: 0, width: 10, height: 12, fill: "#fff", stroke, "stroke-width": 1.1 }, g);
   el("rect", { x: 0, y: 2.2, width: 5, height: 2.6, fill: "#fff", stroke, "stroke-width": 1 }, g);
   el("rect", { x: 0, y: 7, width: 5, height: 2.6, fill: "#fff", stroke, "stroke-width": 1 }, g);
@@ -421,7 +421,12 @@ function drawBoxNode(id, x, y, w, h, lines, style = {}, info = {}) {
     "stroke-width": style.sw || 1.4,
     "stroke-dasharray": style.dash || ""
   }, g);
-  if (style.compIcon) drawCompIcon(g, x + w - 18, y + 6, style.iconStroke || "#94a3b8");
+  if (style.compIcon) {
+    const icScale = style.smallIcon ? 0.72 : 1;
+    const offsetX = style.smallIcon ? 13 : 18;
+    const offsetY = style.smallIcon ? 4 : 6;
+    drawCompIcon(g, x + w - offsetX, y + offsetY, style.iconStroke || "#94a3b8", icScale);
+  }
   addText(g, x + w / 2, y + h / 2 + 3, lines, {
     size: style.size || 11.2,
     weight: style.weight || 600,
@@ -705,9 +710,10 @@ modules.forEach((m) => {
       const isJob = !!c.isJob;
       drawBoxNode(c.id, bx, Y_CTRL, bw, BOX_H, Array.isArray(c.label) ? c.label : [c.label],
         {
-          size: m.ctrls.length > 1 ? 9.8 : 10.8,
+          size: m.ctrls.length > 1 ? 9.6 : 10.6,
           fill: isJob ? "#f0f9ff" : "#ffffff",
-          stroke: isJob ? "#38bdf8" : "#cbd5e1"
+          stroke: isJob ? "#38bdf8" : "#cbd5e1",
+          compIcon: true, smallIcon: true, iconStroke: isJob ? "#7dd3fc" : "#cbd5e1"
         },
         {
           title: Array.isArray(c.label) ? c.label.join(" ") : c.label,
@@ -737,7 +743,7 @@ modules.forEach((m) => {
     const bw = (m.w - 20 - gap * (m.svcs.length - 1)) / m.svcs.length;
     m.svcs.forEach((s, idx) => {
       const bx = m.x + 10 + idx * (bw + gap);
-      drawBoxNode(s.id, bx, Y_SVC, bw, BOX_H, [s.label], { size: m.svcs.length > 1 ? 9.8 : 10.8, fill: "#f8fafc", stroke: "#94a3b8" }, {
+      drawBoxNode(s.id, bx, Y_SVC, bw, BOX_H, [s.label], { size: m.svcs.length > 1 ? 9.6 : 10.6, fill: "#f8fafc", stroke: "#94a3b8", compIcon: true, smallIcon: true, iconStroke: "#cbd5e1" }, {
         title: s.label, kind: "Component",
         desc: s.id === "RegSvc"
           ? "Доменний сервіс реєстрацій. Перевіряє квоти, дедлайн, TTL; реалізує IPaymentCallback для ациклічного отримання результатів оплати від Payments."
@@ -798,7 +804,7 @@ modules.forEach((m) => {
     const bw = (m.w - 20 - gap * (m.repos.length - 1)) / m.repos.length;
     m.repos.forEach((r, idx) => {
       const bx = m.x + 10 + idx * (bw + gap);
-      drawBoxNode(r.id, bx, Y_REPO, bw, BOX_H, [r.label], { size: m.repos.length > 1 ? 9.6 : 10.6 }, {
+      drawBoxNode(r.id, bx, Y_REPO, bw, BOX_H, [r.label], { size: m.repos.length > 1 ? 9.4 : 10.4, compIcon: true, smallIcon: true, iconStroke: "#cbd5e1" }, {
         title: r.label, kind: "Component",
         desc: `Репозиторій доступу до даних модуля «${m.title}». Працює виключно зі схемою "${m.schema.name}" (${m.schema.tables}).`,
         provided: [], required: [`SQL out (${m.schema.name})`]
